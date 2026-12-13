@@ -77,7 +77,8 @@
 
       // dynamic
       loading: "Yükleniyor...",
-      noSateSection: 'Bu dosyada "map-SateD" (uydu kanal) bölümü bulunamadı. Farklı bir model/format olabilir.',
+      noSateSection: 'Bu dosyada "map-AirD" (karasal) veya "map-CableD" (kablo) kanal bölümü bulunamadı. Farklı bir model/format olabilir.',
+      unsupportedLayout: '"{entry}" bölümündeki kayıt yapısı tanınmadı (sağlama toplamı tutmuyor). Bu editör yalnızca 2012-2014 (E/F/H serisi) TV\'lerin 320 baytlık kayıtlarını destekler.',
       fileLoaded: "{name} yüklendi.",
       errorPrefix: "Hata: {msg}",
       badgeHd: "HD",
@@ -206,7 +207,8 @@
 
       // dynamic
       loading: "Loading...",
-      noSateSection: 'This file has no "map-SateD" (satellite channel) section. It may be a different model or format.',
+      noSateSection: 'This file has no "map-AirD" (terrestrial) or "map-CableD" (cable) channel section. It may be a different model or format.',
+      unsupportedLayout: 'The record layout in "{entry}" was not recognized (checksum mismatch). This editor only supports the 320-byte records of 2012-2014 (E/F/H-series) TVs.',
       fileLoaded: "{name} loaded.",
       errorPrefix: "Error: {msg}",
       badgeHd: "HD",
@@ -462,27 +464,38 @@
     return out;
   }
 
-  // ---------- map-SateD record model ----------
-  const REC_LEN = 168;
+  // ---------- map-AirD / map-CableD record model ----------
+  // 320-byte DVB-T/DVB-C records used by E/F/H-series (2012-2014) TVs.
+  // Verified against a PS51E490 (2012) export. Offset 44 holds the
+  // broadcaster's logical channel number (LCN) and is deliberately left
+  // untouched: only the program number at offset 0 is rewritten.
+  const MAP_ENTRIES = ["map-AirD", "map-CableD"]; // first one with channels is edited
+  const REC_LEN = 320;
   const OFF_CHANNEL = 0;
   const OFF_SID1 = 2;
   const OFF_SID2 = 4;
-  const OFF_SERVICE_TYPE = 14;
-  const OFF_NAME = 36;
-  const NAME_BYTES = 96; // 48 UTF-16 code units
-  const OFF_ENCRYPTED = 136;
-  const OFF_CHECKSUM = 167; // last byte: sum of bytes [0,167) mod 256
+  const OFF_SERVICE_TYPE = 15;
+  const OFF_NAME = 64;
+  const NAME_BYTES = 100; // 50 UTF-16 code units
+  const OFF_ENCRYPTED = 24;
+  const OFF_CHECKSUM = 319; // last byte: sum of bytes [0,319) mod 256
 
+  // DVB service_type values (EN 300 468)
   function serviceLabel(t) {
-    if (t === 25 || t === 0x11 || t === 0x19) return "hd";
-    if (t === 1) return "sd";
-    if (t === 2) return "radio";
-    return "sd";
+    if (t === 0x11 || t === 0x19 || t === 0x1F) return "hd"; // MPEG-2 HD, H.264 HD, HEVC
+    if (t === 0x02 || t === 0x0A) return "radio"; // MPEG-1 Layer II, AAC radio
+    return "sd"; // 0x01 MPEG-2 SD, 0x16 H.264 SD, others
   }
 
-  function decodeRecords(raw) {
+  function recordChecksum(rec) {
+    let sum = 0;
+    for (let i = 0; i < OFF_CHECKSUM; i++) sum += rec[i];
+    return sum & 0xFF;
+  }
+
+  function decodeRecords(raw, entryName) {
     if (raw.length % REC_LEN !== 0) {
-      throw new Error("Unexpected map-SateD size (not a multiple of 168 bytes): " + raw.length);
+      throw new Error("Unexpected " + entryName + " size (not a multiple of " + REC_LEN + " bytes): " + raw.length);
     }
     const n = raw.length / REC_LEN;
     const dv = new DataView(raw.buffer, raw.byteOffset, raw.length);
@@ -501,8 +514,14 @@
         if (code === 0) break;
         name += String.fromCharCode(code);
       }
-      const raw168 = raw.slice(base, base + REC_LEN);
-      const allZero = raw168.every(b => b === 0);
+      const rawRec = raw.slice(base, base + REC_LEN);
+      const allZero = rawRec.every(b => b === 0);
+      // Older C/D-series TVs use 248/292-byte records under the same entry
+      // names, and 248000 bytes also divides by 320. The checksum byte tells
+      // the layouts apart, so refuse to guess rather than corrupt the list.
+      if (!allZero && recordChecksum(rawRec) !== rawRec[OFF_CHECKSUM]) {
+        throw new Error(t("unsupportedLayout", { entry: entryName }));
+      }
       records.push({
         slot: i,
         channelNo, sid1, sid2, serviceType,
@@ -510,7 +529,7 @@
         name,
         used: !allZero,
         deleted: false,
-        raw: raw168, // live mutable copy, 168 bytes
+        raw: rawRec, // live mutable copy, REC_LEN bytes
       });
     }
     return records;
@@ -534,12 +553,10 @@
       nameArea[i * 2 + 1] = code & 0xFF;
     }
     // The last byte of every record is a checksum: the sum of the
-    // preceding 167 bytes, mod 256. Confirmed against a real channel list
+    // preceding 319 bytes, mod 256. Confirmed against a real channel list
     // exported by the TV itself. Must be recomputed whenever a record's
     // content changes, or the TV may treat the record/list as invalid.
-    let sum = 0;
-    for (let i = 0; i < OFF_CHECKSUM; i++) sum += rec.raw[i];
-    rec.raw[OFF_CHECKSUM] = sum & 0xFF;
+    rec.raw[OFF_CHECKSUM] = recordChecksum(rec.raw);
   }
 
   function recordsToBuffer(records) {
@@ -567,6 +584,7 @@
 
   // ---------- App state ----------
   let zipEntries = null;
+  let mapEntryName = null; // which of MAP_ENTRIES is being edited
   let records = null;
   let selected = new Set(); // slot indices
   let sortKey = "channelNo";
@@ -590,9 +608,14 @@
       $("status").textContent = t("loading");
       const buf = await file.arrayBuffer();
       zipEntries = await parseZip(buf);
-      const sateEntry = zipEntries.find(e => e.name === "map-SateD");
-      if (!sateEntry) throw new Error(t("noSateSection"));
-      records = decodeRecords(sateEntry.data);
+      const found = MAP_ENTRIES
+        .map(n => zipEntries.find(e => e.name === n))
+        .filter(Boolean);
+      if (found.length === 0) throw new Error(t("noSateSection"));
+      const hasChannels = e => e.data.some(b => b !== 0);
+      const mapEntry = found.find(hasChannels) || found[0];
+      records = decodeRecords(mapEntry.data, mapEntry.name);
+      mapEntryName = mapEntry.name;
       selected.clear();
       // Keep the exact original filename: some Samsung TVs require the .scm
       // filename to match a specific pattern (e.g. channel_list_<MODEL>_....scm)
@@ -688,7 +711,7 @@
       nameInput.type = "text";
       nameInput.className = "name-input";
       nameInput.value = rec.name;
-      nameInput.maxLength = 47;
+      nameInput.maxLength = NAME_BYTES / 2 - 1;
       nameInput.disabled = rec.deleted;
       nameInput.addEventListener("change", () => { rec.name = nameInput.value; });
       tdName.appendChild(nameInput);
@@ -1164,8 +1187,8 @@
   $("saveBtn").addEventListener("click", async () => {
     try {
       $("status").textContent = t("saving");
-      const newSateData = recordsToBuffer(records);
-      const newEntries = zipEntries.map(e => e.name === "map-SateD" ? { ...e, data: newSateData, modified: true } : e);
+      const newMapData = recordsToBuffer(records);
+      const newEntries = zipEntries.map(e => e.name === mapEntryName ? { ...e, data: newMapData, modified: true } : e);
       const zipBytes = await buildZip(newEntries);
       const blob = new Blob([zipBytes], { type: "application/octet-stream" });
       const url = URL.createObjectURL(blob);
