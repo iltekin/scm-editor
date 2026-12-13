@@ -44,6 +44,7 @@ Elinde henüz kendi `.scm` dosyan yoksa, ilk ekrandaki **"Örnek dosyayı yükle
 index.html          – ana seçim ve kırılım sayfası (Hub)
 style.css            – genel tasarım & tema stilleri
 samsung-scm/        – eski Samsung TV'ler (.scm) için ayrı dizinde çalışan editör
+samsung-scm-dvbtc/  – 2012-2014 (E/F/H serisi) Samsung TV'lerin karasal/kablo (.scm, map-AirD/map-CableD) listeleri için editör
 samsung-zip/        – yeni Samsung TV'ler (Channel_list_....zip, SQLite) için ayrı dizinde çalışan editör
 ```
 
@@ -52,6 +53,8 @@ samsung-zip/        – yeni Samsung TV'ler (Channel_list_....zip, SQLite) için
 `.scm` formatı için resmi bir Samsung belgesi yoktur. Bu araçtaki kanal kaydı yapısı (isim, kanal numarası, servis tipi, şifreli/şifresiz bayrağı gibi alanların dosyadaki byte konumları), dosya içeriği doğrudan incelenerek **tersine mühendislikle** çözülmüştür.
 
 **Bu araç yalnızca Samsung UE40ES8000 (2012 model) TV'den alınan bir `.scm` dosyasıyla test edilmiştir.** Başka model veya yıldaki Samsung TV'lerde dosya yapısı farklı olabilir; bu durumda kanal adları yanlış görünebilir veya dosya hiç açılamayabilir. Farklı bir modelde deneyeceksen mutlaka önce orijinal dosyanın yedeğini al.
+
+Karasal/kablo editörü (`samsung-scm-dvbtc/`), Samsung PS51E490 (2012, E serisi) TV'den alınan bir `.scm` dosyasıyla geliştirilmiştir. Bu TV'lerde kanallar `map-AirD` (karasal) ve `map-CableD` (kablo) içinde 320 baytlık kayıtlar olarak tutulur. Yayıncının mantıksal kanal numarası (LCN) değiştirilmez, yalnızca kanal numarası alanı güncellenir.
 
 ## Tarayıcı gereksinimleri
 
@@ -100,10 +103,11 @@ Don't have your own `.scm` file yet? Use the **"Load the example file"** link on
 ## File structure
 
 ```
-index.html          – page skeleton
-style.css            – styling
-app.js               – all logic (ZIP read/write, channel record parsing, UI, translations)
-example/*.scm        – sample channel list for trying out the tool
+index.html          – main selection page (hub)
+style.css            – shared design & theme styles
+samsung-scm/        – editor for old Samsung TVs' satellite lists (.scm, map-SateD)
+samsung-scm-dvbtc/  – editor for 2012-2014 (E/F/H-series) Samsung TVs' terrestrial/cable lists (.scm, map-AirD/map-CableD)
+samsung-zip/        – editor for new Samsung TVs (Channel_list_....zip, SQLite)
 ```
 
 ## A note on the format
@@ -111,6 +115,8 @@ example/*.scm        – sample channel list for trying out the tool
 There is no official Samsung documentation for the `.scm` format. The channel record layout used by this tool (byte offsets for fields like name, channel number, service type, and the encrypted/free-to-air flag) was **reverse-engineered** by directly inspecting file contents.
 
 **This tool has only been tested with a `.scm` file exported from a Samsung UE40ES8000 (2012 model) TV.** The file structure may differ on other Samsung TV models or years; in that case channel names may appear incorrect, or the file may fail to open at all. If you try it with a different model, be sure to back up your original file first.
+
+The terrestrial/cable editor (`samsung-scm-dvbtc/`) was built from a `.scm` file exported from a Samsung PS51E490 (2012, E-series) TV. On these TVs, channels are stored as 320-byte records in `map-AirD` (terrestrial) and `map-CableD` (cable). The broadcaster's logical channel number (LCN) is left untouched; only the channel number field is updated.
 
 ## Browser requirements
 
