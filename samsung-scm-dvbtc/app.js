@@ -13,7 +13,6 @@
       dropzoneP: "2012-2014 (E/F/H serisi) Samsung TV'den USB ile aldığın <code>channel_list_....scm</code> dosyasını yükle.<br>Dosya sadece bu sekmede, tarayıcı belleğinde işlenir — hiçbir sunucuya yüklenmez.",
       openBtn: "Dosya Seç",
       loadExample: "Örnek dosyayı yükle",
-      loadExampleEdited: "Düzenlenmiş örnek dosyayı yükle",
       searchPlaceholder: "Kanal adında ara...",
       filterEncAll: "Tümü",
       filterEncEnc: "Sadece şifreli 🔒",
@@ -143,7 +142,6 @@
       dropzoneP: "Upload the <code>channel_list_....scm</code> file you got via USB from your 2012-2014 (E/F/H-series) Samsung TV.<br>The file is only processed in this tab's browser memory — nothing is uploaded to a server.",
       openBtn: "Select File",
       loadExample: "Load the example file",
-      loadExampleEdited: "Load the edited example file",
       searchPlaceholder: "Search by channel name...",
       filterEncAll: "All",
       filterEncEnc: "Encrypted only 🔒",
@@ -885,11 +883,7 @@
   }
   $("loadExampleLink").addEventListener("click", (e) => {
     e.preventDefault();
-    loadExampleFile("example/channel_list_UE40ES8000_1201.scm", "SAMPLE_SCM_B64");
-  });
-  $("loadExampleEditedLink").addEventListener("click", (e) => {
-    e.preventDefault();
-    loadExampleFile("example/channel_list_UE40ES8000_1201_edited.scm", "SAMPLE_SCM_EDITED_B64");
+    loadExampleFile("example/channel_list_PS51E490_1201.scm", "SAMPLE_SCM_B64");
   });
 
   const dz = $("dropzone");
