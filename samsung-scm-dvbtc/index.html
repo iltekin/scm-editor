@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="pageTitle">SCM Kanal Listesi Düzenleyici</title>
+  <title data-i18n="pageTitle">SCM Karasal/Kablo Kanal Listesi Düzenleyici</title>
   <link rel="stylesheet" href="style.css">
   <script src="example/sampleB64.js"></script>
 </head>
@@ -14,8 +14,8 @@
 
   <header>
     <a href="../index.html" class="btn" style="text-decoration:none;">← Ana Menü</a>
-    <h1 data-i18n="h1">📡 SCM Kanal Listesi Düzenleyici</h1>
-    <span class="sub" data-i18n="headerSub">Eski Samsung .scm uydu kanal listesi &mdash; tamamen tarayıcıda çalışır</span>
+    <h1 data-i18n="h1">📡 SCM Karasal/Kablo Kanal Listesi Düzenleyici</h1>
+    <span class="sub" data-i18n="headerSub">Samsung .scm karasal (DVB-T) / kablo (DVB-C) kanal listesi &mdash; tamamen tarayıcıda çalışır</span>
     <input type="file" id="fileInput" accept=".scm">
     <button class="btn" id="langToggle" style="margin-left:auto;">EN</button>
     <button class="btn hidden" id="resetBtn" data-i18n="resetBtn">↺ Sıfırla</button>
@@ -26,7 +26,7 @@
   <div id="dropzone">
     <h2 data-i18n="dropzoneTitle">.scm dosyanı buraya sürükle veya seç</h2>
     <p data-i18n-html="dropzoneP">
-      Eski Samsung TV'den USB ile aldığın <code>channel_list_....scm</code> dosyasını yükle.<br>
+      2012-2014 (E/F/H serisi) Samsung TV'den USB ile aldığın <code>channel_list_....scm</code> dosyasını yükle.<br>
       Dosya sadece bu sekmede, tarayıcı belleğinde işlenir &mdash; hiçbir sunucuya yüklenmez.
     </p>
     <button class="btn primary" id="openBtn" data-i18n="openBtn">Dosya Seç</button>
